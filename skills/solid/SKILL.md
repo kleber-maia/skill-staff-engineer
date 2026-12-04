@@ -7,6 +7,7 @@ metadata:
   upstream:
     source: ramziddin/solid-skills
     path: skills/solid/SKILL.md
+    revision: "94978c9cb06da1cb643ee4fe8a83bc8bac97c0a8"
     adapted: true
     reason: Rewritten as a language-neutral design contract; focused regression tests belong to merge preparation after acceptance; necessary diagnostic checks may run during implementation, and value objects or fixed method-length limits are not mandated.
 ---

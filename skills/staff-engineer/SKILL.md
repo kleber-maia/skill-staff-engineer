@@ -3,7 +3,14 @@ name: staff-engineer
 description: The operating contract for an AI agent maintaining software on behalf of an operator who may not be technical. Use at the start of every coding task and whenever deciding what to do next; the toolkit's next command sequences the other skills (grill-me, solid, code-review, simplify, handoff, data-safety, spec-and-plan) and the guarded commands.
 license: MIT
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
+  upstream:
+    source: DietrichGebert/ponytail
+    path: skills/ponytail/SKILL.md
+    release: v5.3.3
+    revision: 7801d061243d7b753bad0e0b3c057cd250b11755
+    adapted: true
+    reason: The decision ladder guides implementation within the toolkit's existing workflow.
 ---
 
 # Staff Engineer
@@ -86,7 +93,7 @@ Use this decision ladder in every lane, after understanding the request and befo
 planning or writing production code. Read the affected flow and identify the callers,
 tests, fixtures, configuration, and exports the change must reach.
 
-Adapted from [Ponytail's decision ladder](https://github.com/DietrichGebert/ponytail/blob/main/skills/ponytail/SKILL.md).
+Adapted from [Ponytail's decision ladder](https://github.com/DietrichGebert/ponytail/blob/7801d061243d7b753bad0e0b3c057cd250b11755/skills/ponytail/SKILL.md).
 For each implementation choice, check necessity first, then use the first suitable
 option below that fully satisfies the brief:
 
@@ -104,10 +111,11 @@ option below that fully satisfies the brief:
    wrappers, conversions, configuration, and scaffolding.
 
 Complete all affected callers and supporting files. Preserve boundary validation,
-data-loss protection, security, accessibility, and useful test coverage. This ladder
-guides implementation choices; keep the lane's planning, bug-reproduction, preview,
-and approval steps in their existing order. The existing `code-review` and four
-`simplify` lenses still run afterward at the required level.
+error handling, data-loss protection, security, accessibility, and useful test
+coverage when moving or combining code. If two options are similarly small, choose
+the one that handles the relevant edge cases. Keep the lane's planning,
+bug-reproduction, preview, and approval steps in their existing order. The existing
+`code-review` and four `simplify` lenses still run afterward at the required level.
 
 ## Bug fixes
 

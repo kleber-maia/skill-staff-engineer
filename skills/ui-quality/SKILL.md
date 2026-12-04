@@ -3,10 +3,18 @@ name: ui-quality
 description: Visual and workflow finish standard for any user-facing surface (web screens, desktop or mobile UI, CLI output, generated documents). Use when designing, building, reviewing, or finishing anything a person sees or interacts with, and run its finalize audit before asking for approval on UI work.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   upstream:
     source: Leonxlnx/taste-skill
-    path: skills/redesign-skill/SKILL.md, skills/minimalist-skill/SKILL.md, skills/soft-skill/SKILL.md
+    path: skills/taste-skill/SKILL.md
+    release: v2.5.1
+    revision: f6b76575f949707b4e3c37cd86cb44b0b98643e8
+    additional_sources:
+      - source: Leonxlnx/taste-skill-classics
+        revision: "5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305"
+        paths:
+          - skills/minimalist-skill/SKILL.md
+          - skills/soft-skill/SKILL.md
     adapted: true
     reason: The upstream targets landing pages and one visual style; this version keeps the build-time directives and audit habit, adds workflow and state-continuity rules for product surfaces, and generalizes everything so it applies to any project, stack, or output medium.
 ---
@@ -22,6 +30,12 @@ surface is a list, a form, a board, a report, or a terminal command, it must beh
 at least as well as the best-known tools of that kind. Simpler means fewer
 distractions and clearer decisions; it never means bare, generic, or under-designed.
 Build the real working surface, not a prototype, a raw form, or a landing page.
+
+Before changing an existing surface, inspect it running. Walk the main task, check
+the states and widths the change can affect, and capture a baseline for comparison.
+Use the project's design system and choose imagery to serve the task. Use actual
+product UI or supplied assets when the subject calls for them. Identify any
+stand-in images in the handoff so the operator knows what needs replacing.
 
 ## Workflow rules
 
@@ -80,7 +94,8 @@ and unsafe unsaved drafts.
 - Interaction states are all designed: hover, focus-visible, active or pressed, and
   disabled. Focus rings are visible and consistent.
 - Motion is brief and purposeful: 150 to 250 ms on state change, nothing
-  scroll-driven, nothing decorative, nothing infinite.
+  scroll-driven, nothing decorative, nothing infinite. Honor the system's reduced
+  motion preference and keep content visible with motion disabled.
 - Wording is plain and specific: active voice, real draft copy, no lorem ipsum, no
   exclamation marks, no "Oops". Avoid AI copy cliches: elevate, seamless, unleash,
   next-gen, game-changer, delve, effortless, supercharge.
@@ -116,10 +131,12 @@ rule and a visual rule conflict, the workflow wins and the visual rule adapts.
 10. No pure black or pure white surfaces; one neutral family; one accent.
 11. Spacing follows the scale and shared elements align across panels.
 12. Hover, focus-visible, active, and disabled states exist and are consistent.
-13. Nothing moves except on state change, and transitions are short.
+13. Nothing moves except on state change, transitions are short, and content stays
+    visible with reduced motion enabled.
 14. Copy is real, plain, specific, and free of cliches.
-15. The smallest and largest supported viewports were both checked on the live
-    preview, and no rejected marketing move appears.
+15. The live preview was checked at the smallest and largest supported viewports
+    and at relevant layout transitions. Images and controls render without overflow
+    or overlap. No rejected marketing move appears.
 
 ## Script backstop
 

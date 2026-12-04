@@ -3,10 +3,13 @@ name: simplify
 description: The four cleanup lenses (Reuse, Quality, Efficiency, Altitude) used inside every code-review level. Use through the code-review skill; it reduces duplication, complexity, waste, and wrong-depth fixes, then identifies documentation impact.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   upstream:
     source: NousResearch/hermes-agent
     path: skills/software-development/simplify-code/SKILL.md
+    release: v0.23.6
+    revision: a6d60eda2aa6d0bf59189a79647ca8e35600a141
+    skill_version: "1.1.0"
     adapted: true
     reason: Kept the four reviewer lenses, finding format, and risk tiers; generalized the apply loop to the toolkit's finalization phase, fast verification, and staged lifecycle gate so it works in any project.
 ---
@@ -33,6 +36,11 @@ concurrently, each with the packet path; the Claude plugin ships them as the
 `simplify-reuse`, `simplify-quality`, `simplify-efficiency`, and `simplify-altitude`
 agents. At the lower levels they are part of one pass. Each lens must search the codebase
 for evidence; a finding without a `file:line` pointer is noise and is dropped.
+
+Give each detailed reviewer the whole packet so they can see cross-file effects.
+Use the harness's file-reading and search tools for lookups allowed by the review
+level. Before recommending dead code for removal, check callers and dynamic
+references such as configuration or registries.
 
 **Reuse.** New code that duplicates something the repository already has: helpers,
 constants, schemas, UI primitives, services. Name the existing thing and where it

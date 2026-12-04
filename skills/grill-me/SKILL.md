@@ -3,10 +3,12 @@ name: grill-me
 description: Interview the operator about a requested change until every design branch is settled, then record a plain-language brief with the toolkit. Use before building any feature, workflow, or surface change whose outcome, scope, or acceptance is not already obvious.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   upstream:
     source: mattpocock/skills
     path: skills/productivity/grilling/SKILL.md
+    release: v1.3.2
+    revision: d1478fcb140db0b93c0c8df17bcfd311844749d0
     adapted: true
     reason: Generalized for operators who may be non-technical, capped in questions and rounds, and ended by recording a brief the toolkit can read back at preview time.
 ---
@@ -47,10 +49,12 @@ Work in **rounds**:
 
 1. Look up every fact yourself first: the codebase, the running preview, the README,
    existing surfaces, tests, and docs. Never ask the operator for anything you can
-   find.
-2. Ask the whole current frontier in one round: at most three questions, numbered,
-   each with your recommended answer. The operator may answer any question with "go
-   with your recommendation."
+   find. When an independent fact needs more investigation, ask the other ready
+   questions and wait for the result before asking anything that depends on it.
+   Use a fresh-context explorer if delegation is available and permitted.
+2. Ask up to three numbered questions from the current frontier in one round.
+   Phrase each so a "yes" accepts its recommended answer. Put a question in a
+   later round if it depends on an answer you are asking for now.
 3. Wait for the answers. Settled decisions push the frontier outward and unblock the
    next questions. Recompute the frontier and ask the next round.
 4. Stop when the frontier is empty or the operator says to proceed. Normally this
@@ -74,8 +78,8 @@ Work in **rounds**:
 
 ```
 Q1. <short title>
-<one or two sentences of context, with choices when there are natural options>
-Recommended: <your recommended answer and why, in one sentence>
+<one or two sentences explaining the choice and why you recommend it>
+<yes/no question proposing the recommended choice>
 
 Q2. <short title>
 ...
