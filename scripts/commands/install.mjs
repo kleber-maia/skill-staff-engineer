@@ -13,14 +13,13 @@ import { assertInsideRoot, backupFile, copyDir, ensureDir, readJson, readText, r
 import { isRepo, repoRoot } from "../lib/git.mjs";
 import { HASH, HTML, removeBlock, upsertBlock } from "../lib/managed-block.mjs";
 import { ok, refused, tooling } from "../lib/output.mjs";
+import { INTERNAL_SKILLS, OWNED_MARKER, SKILLS_DIR, skillPath } from "../lib/skills.mjs";
 import { assetsDir, toolkitVersion } from "../lib/toolkit.mjs";
 
 export const description = "Install or upgrade the toolkit in a project.";
 export const usage = "install [--target <dir>] [--dry-run] [--yes] [--reconfigure] [--replace-existing-skills] [--with-claude-hooks] [--init-git] [--uninstall]";
 
 export const BLOCK = "staff-engineer";
-export const OWNED_MARKER = ".staff-engineer-owned";
-const SKILLS_DIR = ".agents/skills";
 const BACKUPS_DIR = `${TOOLKIT_DIR}/backups`;
 
 export default async function run({ cwd, flags, env = process.env }) {
@@ -151,7 +150,8 @@ export function buildPlan(root, source, flags = {}, env = process.env) {
     const exists = existsSync(destination);
     if (exists && !owned) collisions.push(name);
     const ownedVersion = owned ? readText(join(destination, OWNED_MARKER), "").trim() : null;
-    if (owned && ownedVersion === version && !flags.force) {
+    const requiredPaths = name === "staff-engineer" ? [name, ...INTERNAL_SKILLS] : [name];
+    if (owned && ownedVersion === version && !flags.force && requiredPaths.every((skill) => existsSync(resolve(root, skillPath(skill))))) {
       actions.push({ kind: "unchanged", path: `${SKILLS_DIR}/${name}/` });
       continue;
     }
@@ -168,7 +168,26 @@ export function buildPlan(root, source, flags = {}, env = process.env) {
       },
     });
   }
-  const manifest = { version, skills: skillNames };
+  for (const name of INTERNAL_SKILLS) {
+    const path = `${SKILLS_DIR}/${name}`;
+    const destination = resolve(root, path);
+    const marker = join(destination, OWNED_MARKER);
+    if (!existsSync(marker) || !lstatSync(marker).isFile()) continue;
+    actions.push({
+      kind: "remove",
+      path,
+      detail: "moves toolkit guidance into staff-engineer (old copy backed up)",
+      apply: () => {
+        assertInsideRoot(root, path);
+        const backup = assertInsideRoot(root, `${BACKUPS_DIR}/${timestamp()}/${path}`);
+        ensureDir(dirname(backup));
+        cpSync(destination, backup, { recursive: true, verbatimSymlinks: true });
+        removeDir(destination);
+      },
+    });
+  }
+  // Older updaters use skills to stage the deletions after this installer returns.
+  const manifest = { version, skills: [...skillNames, ...INTERNAL_SKILLS].sort(), internalSkills: INTERNAL_SKILLS };
   const currentManifest = readJson(join(toolkitDir, "skills.json"), null);
   if (JSON.stringify(currentManifest) === JSON.stringify(manifest)) actions.push({ kind: "unchanged", path: `${TOOLKIT_DIR}/skills.json` });
   else actions.push({ kind: currentManifest ? "update" : "create", path: `${TOOLKIT_DIR}/skills.json`, apply: () => writeJson(join(toolkitDir, "skills.json"), manifest) });

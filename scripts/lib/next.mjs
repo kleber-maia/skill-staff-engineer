@@ -12,6 +12,7 @@ import { reproIsCurrent } from "../commands/repro.mjs";
 import { hasBaseProof } from "./repro.mjs";
 import { hasPendingToolkitSave } from "./maintenance.mjs";
 import { CLI, PHASES, STATUSES, sessionConcernFiles } from "./session.mjs";
+import { skillPath } from "./skills.mjs";
 
 const QUOTE = `--approval-quote "<the operator's exact words>"`;
 
@@ -142,7 +143,7 @@ export function renderNext(next) {
   return [
     `Next: ${next.step}${next.waitFor === "operator" ? " (wait for the operator)" : ""}`,
     next.command ? `${next.waitFor === "operator" ? "When they reply" : "Run"}: ${next.command}` : "",
-    next.skills.length ? `Read: ${next.skills.map((name) => `.agents/skills/${name}/SKILL.md`).join(", ")}` : "",
+    next.skillPaths.length ? `Read: ${next.skillPaths.join(", ")}` : "",
     next.guidance,
   ].filter(Boolean).join("\n");
 }
@@ -167,7 +168,7 @@ function reviewStep(level, delta = false) {
 }
 
 function step(name, { waitFor = "agent", command = null, skills = [], guidance = "" } = {}) {
-  return { step: name, waitFor, command, skills, guidance };
+  return { step: name, waitFor, command, skills, skillPaths: skills.map((name) => skillPath(name)), guidance };
 }
 
 function briefCommand() {

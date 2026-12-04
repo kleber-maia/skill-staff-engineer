@@ -125,6 +125,6 @@ widens the goal, rerun `brief` with the updated content before `revise`.
   the ceiling per round.
 - Do not repeat a question the operator already settled, even in other words.
 - Do not ask implementation questions of a non-technical operator. Decide those
-  yourself with the `solid` skill.
+  yourself with the [SOLID guide](solid.md).
 - Do not delegate fact-finding to the operator. Look, then ask only about choices.
 - Do not start building while a decision in the frontier is still open.

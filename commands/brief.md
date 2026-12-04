@@ -2,7 +2,8 @@
 description: Record the plain-language brief for the open concern: outcome, acceptance checks, non-goals, surfaces.
 ---
 
-Use the `grill-me` skill to settle the design first. Then run:
+When `next` calls for a Guided interview, read `.agents/skills/staff-engineer/references/grill-me.md`
+to settle the design first. Then run:
 
 `node .staff-engineer/cli.mjs brief --outcome "..." --accept "..." [--accept "..."] [--non-goal "..."] [--surface "..."] [--decision "Topic: choice"] [--check "<n>: page <path> contains <text>"]`
 

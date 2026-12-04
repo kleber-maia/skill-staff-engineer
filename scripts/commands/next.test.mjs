@@ -89,9 +89,13 @@ test("standard lane: saving needs a handoff of the verified batch, then the oper
   const dir = await setup();
   try {
     await runCli(["begin", "Rename the title"], { cwd: dir });
-    assert.deepEqual((await next(dir)).skills, ["grill-me"]);
+    const briefStep = await runCli(["next", "--json"], { cwd: dir });
+    assert.deepEqual(briefStep.json.data.skills, ["grill-me"]);
+    assert.deepEqual(briefStep.json.data.skillPaths, [".agents/skills/staff-engineer/references/grill-me.md"]);
+    assert.match(briefStep.json.agent, /Read: \.agents\/skills\/staff-engineer\/references\/grill-me\.md/);
     await runCli(["brief", "--outcome", "The home page greets people warmly.", "--accept", "Read Welcome"], { cwd: dir });
     await runCli(["context", "src/copy.mjs"], { cwd: dir });
+    assert.deepEqual((await next(dir)).skillPaths, [".agents/skills/staff-engineer/references/solid.md"]);
     writeFileSync(join(dir, "src/copy.mjs"), "export const title = \"Welcome\";\n");
     appendFileSync(join(dir, "tests/copy.test.mjs"), 'test("spelling", () => assert.equal(title, "Welcome"));\n');
     await runCli(["preview"], { cwd: dir });

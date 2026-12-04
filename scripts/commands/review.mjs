@@ -4,6 +4,7 @@ import { codeTreeFingerprint } from "../lib/receipt.mjs";
 import { buildPacket, rank, REVIEW_LEVELS, requiredReview, snapshot } from "../lib/review.mjs";
 import { parseIssue } from "../lib/issues.mjs";
 import { CLI, PHASES, requireBrief, requireOpenSession, writeSession } from "../lib/session.mjs";
+import { skillPath } from "../lib/skills.mjs";
 import { validateReason } from "../lib/waivers.mjs";
 
 export const description = "Prepare the code-review packet at the level this change needs, then record the finished review.";
@@ -36,6 +37,7 @@ function preparePacket(cwd, config, session, required) {
     agent: [
       `Review level: ${required.level} (${required.reasons.join("; ")}).${packet.delta ? " Delta review: only changes since the last review." : ""}`,
       `Packet: ${packet.path} (${packet.files.length} files, ${packet.callers} callers found).`,
+      `Read the cleanup guide: ${skillPath("simplify")}.`,
       INSTRUCTIONS[required.level],
       `Fix every confirmed bug, regression, and missed requirement; apply SAFE and CAREFUL cleanups; report RISKY ones. Then record it: ${CLI} review done --found <n> --fixed <n> [--reported <n>]`,
     ].join("\n"),

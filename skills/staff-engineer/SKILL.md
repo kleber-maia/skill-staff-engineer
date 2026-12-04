@@ -1,9 +1,9 @@
 ---
 name: staff-engineer
-description: The operating contract for an AI agent maintaining software on behalf of an operator who may not be technical. Use at the start of every coding task and whenever deciding what to do next; the toolkit's next command sequences the other skills (grill-me, solid, code-review, simplify, handoff, data-safety, spec-and-plan) and the guarded commands.
+description: The operating contract for an AI agent maintaining software on behalf of an operator who may not be technical. Use at the start of every coding task and whenever deciding what to do next. The toolkit's next command sequences the skills, internal reference guides, and guarded commands.
 license: MIT
 metadata:
-  version: "2.0.1"
+  version: "2.1.0"
   upstream:
     source: DietrichGebert/ponytail
     path: skills/ponytail/SKILL.md
@@ -37,11 +37,19 @@ changes modes by talking; you record their words with `autonomy`.
 
 1. Run `node .staff-engineer/cli.mjs next`. It prints the one next step: the command to
    run, the skills to read now, and whether to wait for the operator.
-2. Do that step. Read only the skills it names, when it names them.
+2. Do that step. Read only the skills and guides it names, when it names them.
 3. When it says **wait for the operator**, send your message and stop. Their reply
    decides the next command.
 4. Repeat until saving, delivery, and any configured deployment are verified. If a command refuses, its message says how to
    recover; `next` always says where you are.
+
+Read the internal guides as Markdown when the workflow calls for them. `next` and
+`context` print their file paths.
+
+- [Grill Me](references/grill-me.md) for Guided interviews.
+- [SOLID](references/solid.md) for implementation and design review.
+- [UI Quality](references/ui-quality.md) for user-facing changes.
+- [Simplify](references/simplify.md) for cleanup during code review.
 
 Change toolkit implementation only in its source repository: verify, commit, push,
 then run each client's `update`. Never hand-edit the vendored toolkit, installed managed

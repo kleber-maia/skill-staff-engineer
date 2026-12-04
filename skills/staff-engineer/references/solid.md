@@ -21,7 +21,7 @@ engineer can quickly discover, understand, change, test, debug, and release.
 
 1. State the operator-visible outcome and the acceptance checks from the brief.
 2. Define inputs, outputs, failure behavior, and important edge cases.
-3. Apply the decision ladder in `../staff-engineer/SKILL.md` ("Before implementation")
+3. Apply the decision ladder in `../SKILL.md` ("Before implementation")
    to choose the smallest complete solution and the tests that will prove it.
 4. Prefer the existing owner and pattern. Add an abstraction only for a demonstrated
    need, never a hypothetical future.
@@ -77,7 +77,7 @@ engineering evidence; the operator's preview acceptance remains a separate requi
   mobile coverage must retain touch, navigation, viewport fit, menus, representative
   editing, and leave-and-return location restoration. Trim duplicated business
   steps only after preserving device-specific failures.
-- Read `references/testing.md` for test-value review and the lifecycle guard's scope.
+- Read `solid/testing.md` for test-value review and the lifecycle guard's scope.
 - Use deterministic fixtures and isolated, disposable data. Each test file and
   scenario must provision its own fresh data. A test that fails alone but passes in the suite has a setup bug; fix the setup, never add retries.
 
@@ -96,19 +96,19 @@ Before handoff, confirm:
 
 Read the reference that matches the decision in front of you; do not read them all.
 
-- `references/solid-principles.md` — when deciding how to split responsibilities or
+- `solid/solid-principles.md` — when deciding how to split responsibilities or
   whether an abstraction, interface, or dependency direction is right.
-- `references/architecture.md` — when a change crosses module or layer boundaries,
+- `solid/architecture.md` — when a change crosses module or layer boundaries,
   or introduces a new module, adapter, or integration.
-- `references/object-design.md` — when modelling domain types, invariants, and the
+- `solid/object-design.md` — when modelling domain types, invariants, and the
   relationships between objects.
-- `references/design-patterns.md` — when a recurring problem suggests a pattern and
+- `solid/design-patterns.md` — when a recurring problem suggests a pattern and
   you need to confirm it fits rather than adding ceremony.
-- `references/clean-code.md` — when naming, structuring, or formatting code that
+- `solid/clean-code.md` — when naming, structuring, or formatting code that
   others will read.
-- `references/code-smells.md` — when reviewing a diff and something feels wrong but
+- `solid/code-smells.md` — when reviewing a diff and something feels wrong but
   you cannot yet name it.
-- `references/complexity.md` — when a function or module has grown and you need to
+- `solid/complexity.md` — when a function or module has grown and you need to
   decide how and where to split it.
-- `references/testing.md` — when choosing the test layer, fixture strategy, or how to
+- `solid/testing.md` — when choosing the test layer, fixture strategy, or how to
   make a test deterministic.

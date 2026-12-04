@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { listFiles } from "../lib/fs-safe.mjs";
+import { INTERNAL_SKILLS, skillPath } from "../lib/skills.mjs";
 import { cleanup, git, installInto, makeTempDir, makeTempRepo, runCli, writeFiles } from "../lib/test-helpers.mjs";
 import { configFromDetection, withInstallTransaction } from "./install.mjs";
 
@@ -37,6 +38,11 @@ test("install is idempotent and preserves user text outside managed blocks", asy
     assert.ok(existsSync(join(dir, ".agents/skills/staff-engineer/SKILL.md")));
     assert.ok(existsSync(join(dir, ".agents/skills/staff-engineer/.staff-engineer-owned")));
     assert.ok(!existsSync(join(dir, ".staff-engineer/lib/glob.test.mjs")), "tests are not vendored");
+    for (const name of INTERNAL_SKILLS) {
+      assert.ok(existsSync(join(dir, skillPath(name))));
+      assert.ok(!existsSync(join(dir, `.agents/skills/${name}`)));
+    }
+    assert.ok(existsSync(join(dir, ".agents/skills/staff-engineer/references/solid/testing.md")));
 
     const config = JSON.parse(readFileSync(join(dir, ".staff-engineer/config.json"), "utf8"));
     assert.equal(config.gates.test.cmd, "npm test");
@@ -45,6 +51,12 @@ test("install is idempotent and preserves user text outside managed blocks", asy
     const second = await installInto(dir);
     assert.deepEqual(second.data.changed, [], "second install changes nothing");
     assert.deepEqual(snapshotFiles(dir), snapshot, "files are byte-identical after a second install");
+
+    rmSync(join(dir, skillPath("grill-me")));
+    const doctor = await runCli(["doctor", "--json"], { cwd: dir });
+    assert.equal(doctor.json.data.checks.find(({ name }) => name === "skills")?.detail, "missing: grill-me");
+    await installInto(dir);
+    assert.deepEqual(snapshotFiles(dir), snapshot, "rerunning install restores the missing guide");
   } finally {
     cleanup(dir);
   }
@@ -105,19 +117,19 @@ test("install transaction never rolls back from an incomplete snapshot and resto
 });
 
 test("existing non-owned skills are a refusal until --replace-existing-skills, then backed up", async () => {
-  const dir = makeTempRepo({ fixture: "empty", files: { ".agents/skills/grill-me/SKILL.md": "---\nname: grill-me\n---\nold version\n" } });
+  const dir = makeTempRepo({ fixture: "empty", files: { ".agents/skills/code-review/SKILL.md": "---\nname: code-review\n---\nold version\n" } });
   try {
     let result = await runCli(["install", "--target", dir, "--yes", "--json"], { cwd: dir });
     assert.equal(result.code, 1);
-    assert.deepEqual(result.json.data.collisions, ["grill-me"]);
+    assert.deepEqual(result.json.data.collisions, ["code-review"]);
     assert.ok(!existsSync(join(dir, ".staff-engineer/cli.mjs")), "nothing written on refusal");
 
     result = await runCli(["install", "--target", dir, "--yes", "--replace-existing-skills", "--json"], { cwd: dir });
     assert.equal(result.code, 0, result.stderr);
-    assert.ok(existsSync(join(dir, ".agents/skills/grill-me/.staff-engineer-owned")));
+    assert.ok(existsSync(join(dir, ".agents/skills/code-review/.staff-engineer-owned")));
     const backups = join(dir, ".staff-engineer/backups");
     const stamp = readdirSync(backups)[0];
-    assert.equal(readFileSync(join(backups, stamp, ".agents/skills/grill-me/SKILL.md"), "utf8"), "---\nname: grill-me\n---\nold version\n");
+    assert.equal(readFileSync(join(backups, stamp, ".agents/skills/code-review/SKILL.md"), "utf8"), "---\nname: code-review\n---\nold version\n");
   } finally {
     cleanup(dir);
   }

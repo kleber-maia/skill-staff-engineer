@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { readJson } from "../lib/fs-safe.mjs";
+import { INTERNAL_SKILLS, OWNED_MARKER, SKILLS_DIR, skillPath } from "../lib/skills.mjs";
 import { cleanup, commitAll, git, installInto, makeTempDir, makeTempRepo, REPO_ROOT, runCli, writeFiles } from "../lib/test-helpers.mjs";
 
 function sessionPath(dir) {
@@ -47,6 +48,58 @@ function toolkitRepository(version) {
 function releaseServices(version = "9.9.9") {
   return { latestRelease: async () => ({ tag: `v${version}`, version }) };
 }
+
+test("updating retires managed public guides, keeps project skills, and saves the migration", async () => {
+  const dir = await installedProject();
+  try {
+    const manifestPath = ".staff-engineer/skills.json";
+    const { skills } = readJson(join(dir, manifestPath));
+    const foreign = `${SKILLS_DIR}/solid/SKILL.md`;
+    const foreignText = "# The project's own SOLID skill\n";
+    const owned = INTERNAL_SKILLS.filter((name) => name !== "solid");
+    writeFiles(dir, {
+      [manifestPath]: JSON.stringify({ version: "0.13.0", skills }),
+      ".staff-engineer/VERSION": "0.13.0\n",
+      [foreign]: foreignText,
+      ...Object.fromEntries(owned.flatMap((name) => [
+        [`${SKILLS_DIR}/${name}/${OWNED_MARKER}`, "0.13.0\n"],
+        [`${SKILLS_DIR}/${name}/SKILL.md`, `# Old ${name} instructions\n`],
+      ])),
+    });
+    commitAll(dir, "Simulate a legacy install with a project-owned skill");
+
+    const dryRun = await runCli(["update", "--from", REPO_ROOT, "--dry-run", "--json"], { cwd: dir });
+    assert.equal(dryRun.code, 0, dryRun.stderr);
+    assert.deepEqual(dryRun.json.data.actions.filter(({ kind }) => kind === "remove").map(({ path }) => path), owned.map((name) => `${SKILLS_DIR}/${name}`));
+    assert.equal(git(dir, "status", "--short"), "");
+
+    const result = await runCli(["update", "--from", REPO_ROOT, "--json"], { cwd: dir });
+    assert.equal(result.code, 0, result.stderr);
+    assert.ok(result.json.data.saved.commit);
+    assert.equal(git(dir, "status", "--short"), "");
+    assert.equal(readFileSync(join(dir, foreign), "utf8"), foreignText);
+    const manifest = readJson(join(dir, manifestPath));
+    const backups = join(dir, ".staff-engineer/backups");
+    for (const name of INTERNAL_SKILLS) {
+      assert.ok(manifest.skills.includes(name), "older updaters read skills to stage the deletions");
+      assert.ok(existsSync(join(dir, skillPath(name))));
+    }
+    for (const name of owned) {
+      const old = `${SKILLS_DIR}/${name}/SKILL.md`;
+      assert.ok(!existsSync(join(dir, old)));
+      const stamp = readdirSync(backups).find((entry) => existsSync(join(backups, entry, old)));
+      assert.ok(stamp, `${old} was backed up`);
+      assert.equal(readFileSync(join(backups, stamp, old), "utf8"), `# Old ${name} instructions\n`);
+    }
+    const doctor = await runCli(["doctor", "--json"], { cwd: dir });
+    assert.equal(doctor.json.data.checks.find(({ name }) => name === "skills")?.status, "ok");
+    writeFiles(dir, { [foreign]: "# Updated project guidance\n" });
+    assert.equal((await runCli(["save-toolkit", "--json"], { cwd: dir })).json.data.saved, null);
+    assert.match(git(dir, "status", "--short"), /\.agents\/skills\/solid\/SKILL\.md/);
+  } finally {
+    cleanup(dir);
+  }
+});
 
 test("default updates install the published tag, ignore unreleased commits, and never downgrade", async () => {
   const dir = await installedProject();

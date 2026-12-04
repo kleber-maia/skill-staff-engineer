@@ -114,7 +114,7 @@ export function requireOpenSession(cwd) {
 export function requireBrief(session) {
   if (!session.brief) {
     throw refused("No brief is recorded for this concern yet.", {
-      agent: `Agree the outcome with the operator (grill-me skill), then run ${CLI} brief --outcome "..." --accept "..." before presenting or finishing work.`,
+      agent: `Run ${CLI} next for the brief instructions, then record the outcome and acceptance checks before presenting or finishing work.`,
     });
   }
   return session.brief;

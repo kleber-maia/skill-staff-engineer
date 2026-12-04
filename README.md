@@ -229,9 +229,10 @@ reported as local, never as pushed.
 <details>
 <summary><strong>Under the hood</strong> (you do not need to read this)</summary>
 
-- **Eleven skills** the agent reads on its own: the operating contract, the interview, SOLID, the
-  risk-sized code review, the four cleanup lenses, UI finish, architecture boundaries, data safety,
-  spec and plan, the handoff, and the installer.
+- **Seven discoverable skills** cover the operating contract, code review, architecture boundaries,
+  data safety, spec and plan, handoff, and installation. Staff Engineer reads four internal guides
+  for interviews, SOLID, cleanup, and UI finish as needed. Those guides stay out of the harness
+  skill and command menus.
 - **A staged-diff gate** for debug output, suppressions, loose types, and unfinished markers in
   JavaScript/TypeScript, Python, Go, Rust, Ruby, Java/Kotlin, Swift, PHP, C#, and shell; UI finish
   rules; import boundaries; test-quality guards; docs and test coverage per batch. Every rule can
@@ -283,7 +284,7 @@ claude plugin install staff-engineer@staff-engineer
 ```
 .staff-engineer/        vendored CLI, rules, templates, config.json, exceptions.json,
                         and the committed memory: decisions.json, known-issues.json
-.agents/skills/         the eleven skills, discovered by Claude Code, Codex, Cursor, and others
+.agents/skills/         discoverable skills, including Staff Engineer and its reference guides
 AGENTS.md               a managed block with the contract; your own text is untouched
 CLAUDE.md               "@AGENTS.md" (created only if missing)
 .gitignore              a managed block for toolkit backups

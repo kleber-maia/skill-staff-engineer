@@ -39,9 +39,9 @@ cloning the default branch is a development choice, not a release installation.
 - **From the Claude plugin:** run `/staff-engineer:install` inside the project.
 - **From npm:** `npx github:kleber-maia/skill-staff-engineer#<published-tag> install` inside the project.
 
-The installer writes the skills, `.staff-engineer/` (CLI, config, templates), and a
-short section in the project's agent instructions file. It does not touch anything
-else.
+The installer writes the skills with their internal reference guides, the
+`.staff-engineer/` directory (CLI, config, templates), and a short section in the
+project's agent instructions file.
 
 ## Configure with doctor
 
@@ -135,10 +135,14 @@ recorded repository URL over the original local checkout, which may be stale. An
 explicit `--from <path-or-url>` still overrides the recorded source. Run `doctor`
 afterwards.
 
+The four Staff Engineer guides for interviews, SOLID, cleanup, and UI finish now
+live under `.agents/skills/staff-engineer/references/`. An upgrade backs up and
+removes toolkit-owned standalone copies.
+
 ## Existing skills with the same names
 
 If the installer reports existing skills named like the toolkit's (for example a
-project already has `simplify` or `solid`), stop and ask the operator whether to
+project already has `code-review`), stop and ask the operator whether to
 replace them. Only after confirmation rerun with `--replace-existing-skills`.
 Otherwise leave them and report which skills were skipped.
 

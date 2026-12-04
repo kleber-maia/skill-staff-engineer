@@ -10,6 +10,7 @@ import { dirtyFiles, head, stagedEntry, stateDir } from "./git.mjs";
 import { HASH, HTML, markers, removeBlock, upsertBlock } from "./managed-block.mjs";
 import { refused } from "./output.mjs";
 import { commitMatches, deliver, shippingTarget } from "./shipping.mjs";
+import { OWNED_MARKER, SKILLS_DIR } from "./skills.mjs";
 
 const SHARED = new Set(["AGENTS.md", "CLAUDE.md", ".gitignore", ".claude/settings.json"]);
 
@@ -67,14 +68,24 @@ function workingText(cwd, file) {
 
 // Every path an install or upgrade may own; sourceDir adds skills new in that version.
 export function toolkitPaths(cwd, sourceDir = null) {
-  const installedSkills = readJson(resolve(cwd, TOOLKIT_DIR, "skills.json"), null)?.skills ?? [];
+  const manifest = readJson(resolve(cwd, TOOLKIT_DIR, "skills.json"), null);
+  const installedSkills = (manifest?.skills ?? []).filter((name) => {
+    if (!manifest.internalSkills?.includes(name)) return true;
+    const legacy = `${SKILLS_DIR}/${name}`;
+    const marker = `${legacy}/${OWNED_MARKER}`;
+    // Include an owned legacy directory or its pending deletion. A project can
+    // use these names for its own skills once our guidance has moved.
+    return existsSync(resolve(cwd, legacy))
+      ? existsSync(resolve(cwd, marker))
+      : Boolean(output("git", ["rev-parse", "--verify", `HEAD:${marker}`], { cwd, allowFailure: true }));
+  });
   const sourceSkillsDir = sourceDir ? resolve(sourceDir, "skills") : null;
   const sourceSkills = sourceSkillsDir && existsSync(sourceSkillsDir)
     ? readdirSync(sourceSkillsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
     : [];
   return [
     TOOLKIT_DIR,
-    ...[...new Set([...installedSkills, ...sourceSkills])].map((name) => `.agents/skills/${name}`),
+    ...[...new Set([...installedSkills, ...sourceSkills])].map((name) => `${SKILLS_DIR}/${name}`),
     "AGENTS.md",
     "CLAUDE.md",
     ".gitignore",

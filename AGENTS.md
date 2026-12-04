@@ -74,7 +74,8 @@ operator's first product request after installation.
    node <toolkit>/scripts/cli.mjs install --target . --yes --json
    ```
    It writes: `.staff-engineer/` (the vendored CLI, rules, templates, `config.json`,
-   `exceptions.json`), `.agents/skills/<skill>/` for every skill, a managed block in `AGENTS.md`,
+   `exceptions.json`), `.agents/skills/<skill>/` for discoverable skills, internal guides in
+   `.agents/skills/staff-engineer/references/`, a managed block in `AGENTS.md`,
    `CLAUDE.md` importing it if missing, and a managed block in `.gitignore`. It never edits your
    own text outside the `<!-- staff-engineer:start -->` / `end` markers.
 5. Run the health check and resolve every open question:
