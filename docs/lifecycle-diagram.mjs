@@ -1,153 +1,186 @@
 #!/usr/bin/env node
-// Generates docs/lifecycle-light.svg and docs/lifecycle-dark.svg. Run after changing
-// the lifecycle: node docs/lifecycle-diagram.mjs
+// Regenerate both README diagrams with node docs/lifecycle-diagram.mjs.
 import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-
-const STAGES = [
-  { title: "Understand", nodes: [
-    { id: "begin", title: "begin", sub: "one concern; show autonomy notice" },
-    { id: "grill", title: "read context", sub: "clarify only material unknowns" },
-    { id: "brief", title: "brief", sub: "outcome, acceptance checks, non-goals" },
-  ] },
-  { title: "Build", nodes: [
-    { id: "code", title: "working implementation", sub: "SOLID design and code" },
-    { id: "tests", title: "regression tests", sub: "existing checks and focused coverage" },
-    { id: "preview", title: "preview", sub: "exercise flows and inspect visuals" },
-    { id: "feedback", title: "agent acceptance", kind: "decision" },
-  ] },
-  { title: "Finish", nodes: [
-    { id: "simplify", title: "code review", sub: "sized to risk, cleanup included" },
-    { id: "docs", title: "docs" },
-    { id: "gate", title: "lifecycle gate + verify", sub: "receipt for verified batch" },
-  ] },
-  { title: "Save", nodes: [
-    { id: "handoff", title: "handoff", sub: "plain-language approval request" },
-    { id: "approve", title: "“ship it”?", kind: "decision" },
-    { id: "ship", title: "ship", sub: "save, deliver, verify deployment", kind: "final" },
-  ] },
-];
-const FLOW_LABELS = { feedback: "evidence passed", approve: "yes" };
-// How each lane changes the standard flow above.
-const LANE_NOTES = [
-  ["trivial", "small scope; minimum review"],
-  ["standard", "the flow above, one independent reviewer"],
-  ["large", "written plan first; detailed review"],
-];
-const LANE_LINE = 20;
-const LOOPS = [
-  { from: "feedback", to: "code", label: "fix findings", lane: 0 },
-  { from: "approve", to: "simplify", label: "changes", lane: 1 },
+const FLOW = [
+  {
+    title: "Agent defines the change",
+    lines: [
+      "Shows the approval mode and recalls decisions and known issues.",
+      "Reads project context, sets acceptance criteria, and plans larger work.",
+    ],
+  },
+  {
+    title: "Agent builds one focused change",
+    lines: ["For bugs, proves the failure first and confirms the fix."],
+  },
+  {
+    title: "Agent verifies the working result",
+    lines: [
+      "Exercises real behavior and inspects affected visuals.",
+      "Gathers evidence for each acceptance criterion.",
+    ],
+  },
+  {
+    choices: [
+      { mode: "Guided", action: "You accept the preview", operator: true },
+      { mode: "Final approval or Through delivery", action: "Agent records acceptance" },
+    ],
+  },
+  {
+    title: "Agent prepares the change and hands it off",
+    lines: [
+      "Simplifies, adds regression tests, updates docs, and reviews.",
+      "Runs the staged gate, project checks, and required CI.",
+      "Explains what changed and what was verified.",
+    ],
+  },
+  {
+    choices: [
+      { mode: "Guided or Final approval", action: "You approve shipping", operator: true },
+      { mode: "Through delivery", action: "Agent ships as authorized" },
+    ],
+  },
+  {
+    title: "Agent delivers and saves project decisions",
+    lines: [
+      "Commits one change with settled decisions and known issues.",
+      "Confirms the push and retries the same commit if needed.",
+      "Checks the live revision and runs smoke tests if deployed.",
+    ],
+  },
+  {
+    choices: [
+      { mode: "Next request", action: "You describe a new change", operator: true },
+      { mode: "Optional release", action: "Agent runs it if you opt in", operator: true, optional: true },
+    ],
+  },
 ];
 
 const PALETTES = {
-  light: { bg: "transparent", band: "#f6f8fa", bandStroke: "#d0d7de", bandTitle: "#57606a", node: "#ffffff", nodeStroke: "#8c959f", text: "#1f2328", sub: "#57606a", decision: "#ddf4ff", decisionStroke: "#54aeff", final: "#dafbe1", finalStroke: "#4ac26b", arrow: "#57606a", label: "#57606a" },
-  dark: { bg: "transparent", band: "#161b22", bandStroke: "#30363d", bandTitle: "#8b949e", node: "#0d1117", nodeStroke: "#6e7681", text: "#e6edf3", sub: "#8b949e", decision: "#0c2d6b", decisionStroke: "#388bfd", final: "#033a16", finalStroke: "#2ea043", arrow: "#8b949e", label: "#8b949e" },
+  light: {
+    card: "#faf9f6",
+    border: "#c6c0b7",
+    text: "#19232c",
+    detail: "#454b52",
+    line: "#77716a",
+    approval: "#fff0e3",
+    approvalBorder: "#ae542a",
+    approvalText: "#783515",
+  },
+  dark: {
+    card: "#23262a",
+    border: "#5d6269",
+    text: "#f2f3f4",
+    detail: "#c6c8cc",
+    line: "#9399a1",
+    approval: "#38271e",
+    approvalBorder: "#c47b50",
+    approvalText: "#ffd3ad",
+  },
 };
 
-const W = 460;
-const NX = 40;
-const NW = 300;
-const NH = 52;
-const GAP = 26;
-const BAND_PAD_TOP = 34;
-const BAND_PAD_BOTTOM = 14;
-const BAND_GAP = 16;
-const LANES = [388, 426];
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+const MAIN_WIDTH = 552;
+const MARGIN = 8;
+const LEFT = 34;
+const WIDTH = LEFT + MAIN_WIDTH + MARGIN;
+const CENTER = LEFT + MAIN_WIDTH / 2;
+const ROW_GAP = 20;
+const BRANCH_GAP = 20;
+const BRANCH_WIDTH = (MAIN_WIDTH - BRANCH_GAP) / 2;
 
 function layout() {
-  const bands = [];
-  const nodes = new Map();
-  let y = 8;
-  for (const stage of STAGES) {
-    const bandTop = y;
-    y += BAND_PAD_TOP;
-    for (const node of stage.nodes) {
-      nodes.set(node.id, { ...node, x: NX, y, w: NW, h: NH });
-      y += NH + GAP;
-    }
-    y -= GAP;
-    y += BAND_PAD_BOTTOM;
-    bands.push({ title: stage.title, top: bandTop, bottom: y });
-    y += BAND_GAP;
-  }
-  const notes = { top: y, bottom: y + BAND_PAD_TOP + LANE_NOTES.length * LANE_LINE + BAND_PAD_BOTTOM - 6 };
-  y = notes.bottom + BAND_GAP;
-  return { bands, nodes, notes, height: y - BAND_GAP + 8 };
-}
-
-function render(palette) {
-  const { bands, nodes, notes, height } = layout();
-  const p = PALETTES[palette];
-  const out = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" role="img" aria-labelledby="title desc" font-family="${FONT}">`);
-  out.push(`<title id="title">The staff-engineer lifecycle</title>`);
-  out.push(`<desc id="desc">Default Final approval: understand the request, build, exercise flows and inspect visuals, record acceptance evidence, review, run checks, ask once, then ship and verify configured deployment. Guided mode adds preview feedback; Through delivery skips the final approval question.</desc>`);
-  out.push(`<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${p.arrow}"/></marker></defs>`);
-
-  for (const band of bands) {
-    out.push(`<rect x="8" y="${band.top}" width="${W - 16}" height="${band.bottom - band.top}" rx="12" fill="${p.band}" stroke="${p.bandStroke}"/>`);
-    out.push(`<text x="24" y="${band.top + 22}" font-size="12" font-weight="700" letter-spacing="1.5" fill="${p.bandTitle}">${band.title.toUpperCase()}</text>`);
-  }
-
-  out.push(`<rect x="8" y="${notes.top}" width="${W - 16}" height="${notes.bottom - notes.top}" rx="12" fill="${p.band}" stroke="${p.bandStroke}"/>`);
-  out.push(`<text x="24" y="${notes.top + 22}" font-size="12" font-weight="700" letter-spacing="1.5" fill="${p.bandTitle}">LANES</text>`);
-  LANE_NOTES.forEach(([lane, note], index) => {
-    const y = notes.top + BAND_PAD_TOP + 8 + index * LANE_LINE;
-    out.push(`<text x="24" y="${y}" font-size="12" fill="${p.sub}"><tspan font-weight="700" fill="${p.text}">${lane}</tspan>  ${escape(note)}</text>`);
+  let y = 34;
+  return FLOW.map(row => {
+    const boxes = row.choices
+      ? row.choices.map((choice, index) => ({
+        ...choice,
+        x: LEFT + index * (BRANCH_WIDTH + BRANCH_GAP),
+        width: BRANCH_WIDTH,
+      }))
+      : [{ ...row, x: LEFT, width: MAIN_WIDTH }];
+    const height = row.choices ? 60 : 41 + row.lines.length * 20;
+    const position = { boxes, y, height };
+    y += height + ROW_GAP;
+    return position;
   });
-
-  // Main flow arrows between consecutive nodes.
-  const order = STAGES.flatMap((stage) => stage.nodes.map((node) => node.id));
-  for (let index = 0; index < order.length - 1; index += 1) {
-    const from = nodes.get(order[index]);
-    const to = nodes.get(order[index + 1]);
-    const x = from.x + from.w / 2;
-    out.push(`<line x1="${x}" y1="${from.y + from.h}" x2="${x}" y2="${to.y - 1}" stroke="${p.arrow}" stroke-width="1.6" marker-end="url(#arrow)"/>`);
-    const label = FLOW_LABELS[from.id];
-    if (label) out.push(`<text x="${x + 10}" y="${(from.y + from.h + to.y) / 2 + 4}" font-size="12" font-style="italic" fill="${p.label}">${label}</text>`);
-  }
-
-  // Loops back up the right side.
-  for (const loop of LOOPS) {
-    const from = nodes.get(loop.from);
-    const to = nodes.get(loop.to);
-    const lane = LANES[loop.lane];
-    const y1 = from.y + from.h / 2;
-    const y2 = to.y + to.h / 2;
-    const path = `M ${from.x + from.w} ${y1} H ${lane} V ${y2} H ${to.x + to.w + 2}`;
-    out.push(`<path d="${path}" fill="none" stroke="${p.arrow}" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow)"/>`);
-    const ly = (y1 + y2) / 2;
-    out.push(`<text x="${lane + 13}" y="${ly}" font-size="12" font-style="italic" fill="${p.label}" text-anchor="middle" transform="rotate(-90 ${lane + 13} ${ly})">${loop.label}</text>`);
-  }
-
-  for (const node of nodes.values()) {
-    const fill = node.kind === "decision" ? p.decision : node.kind === "final" ? p.final : p.node;
-    const stroke = node.kind === "decision" ? p.decisionStroke : node.kind === "final" ? p.finalStroke : p.nodeStroke;
-    const rx = node.kind === "decision" ? NH / 2 : 10;
-    out.push(`<rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>`);
-    const cx = node.x + node.w / 2;
-    const cy = node.y + node.h / 2;
-    if (node.sub) {
-      out.push(`<text x="${cx}" y="${cy - 4}" font-size="16" font-weight="600" text-anchor="middle" fill="${p.text}">${escape(node.title)}</text>`);
-      out.push(`<text x="${cx}" y="${cy + 15}" font-size="12" text-anchor="middle" fill="${p.sub}">${escape(node.sub)}</text>`);
-    } else {
-      out.push(`<text x="${cx}" y="${cy + 6}" font-size="16" font-weight="600" text-anchor="middle" fill="${p.text}">${escape(node.title)}</text>`);
-    }
-  }
-  out.push("</svg>");
-  return `${out.join("\n")}\n`;
 }
 
-function escape(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function connect(from, to) {
+  const start = from.y + from.height;
+  const end = to.y - 1;
+  const middle = (start + end) / 2;
+  const centers = row => row.boxes.map(({ x, width }) => x + width / 2);
+  const starts = centers(from);
+  const ends = centers(to);
+  const rail = starts.length === 2 ? starts : ends;
+  const trunk = rail.length === 2
+    ? `<path d="M${rail[0]} ${middle}H${rail[1]}"/>`
+    : "";
+  const inputs = starts.map(x => `<path d="M${x} ${start}V${middle}"/>`).join("");
+  const outputs = ends.map((x, i) => {
+    const dash = to.boxes[i].optional ? ' stroke-dasharray="3 3"' : "";
+    return `<path d="M${x} ${middle}V${end}"${dash}/>`;
+  }).join("");
+  const arrows = ends.map(x => `<path d="M${x - 3.5} ${end - 4.5}L${x} ${end}l3.5 -4.5"/>`).join("");
+  return `<g>${trunk}${inputs}${outputs}${arrows}</g>`;
 }
 
-for (const palette of Object.keys(PALETTES)) {
-  writeFileSync(join(here, `lifecycle-${palette}.svg`), render(palette), "utf8");
+function drawRow({ boxes, y, height }, p) {
+  return boxes.map(({ x, width, title, lines, mode, action, operator, optional }) => {
+    const border = operator ? p.approvalBorder : p.border;
+    const fill = operator ? p.approval : p.card;
+    const text = operator ? p.approvalText : p.text;
+    const dash = optional ? ' stroke-dasharray="4 3"' : "";
+    const content = mode
+      ? `<text y="24" font-size="15" fill="${operator ? text : p.detail}">${escapeText(mode)}</text>
+    <text y="46" font-size="18" font-weight="700" fill="${text}">${escapeText(action)}</text>`
+      : `<text y="27" font-size="21" font-weight="700" fill="${text}">${escapeText(title)}</text>
+    ${lines.map((line, index) => `<text y="${48 + index * 20}" font-size="16" fill="${p.detail}">${escapeText(line)}</text>`).join("\n    ")}`;
+    return `
+  <g transform="translate(${x} ${y})">
+    <rect width="${width}" height="${height}" rx="8" fill="${fill}" stroke="${border}"${dash}/>
+    <g transform="translate(${width / 2} 0)" text-anchor="middle">
+    ${content}
+    </g>
+  </g>`;
+  }).join("");
 }
-console.log("wrote docs/lifecycle-light.svg and docs/lifecycle-dark.svg");
+
+function render(p) {
+  const rows = layout();
+  const first = rows[0];
+  const last = rows.at(-1);
+  const loopStart = last.y + last.height / 2;
+  const loopEnd = first.y + first.height / 2;
+  const nextRequestEdge = LEFT + BRANCH_WIDTH + 1;
+  const releaseEdge = LEFT + BRANCH_WIDTH + BRANCH_GAP;
+  const footer = last.y + last.height + 25;
+  const height = footer + 10;
+  const links = rows.slice(1).map((to, i) => connect(rows[i], to)).join("\n    ");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">From request to delivery</title>
+  <desc id="desc">The toolkit tells the agent what to do next and when to wait. The agent scopes, builds, verifies, reviews, and delivers the change. Guided mode asks you to accept the preview. Guided and Final approval ask you to approve shipping. Through delivery proceeds as authorized. The agent saves project decisions and known issues with the change and recalls them when you bring the next request. You can also opt in to a release after delivery.</desc>
+  <text x="${CENTER}" y="21" text-anchor="middle" font-size="16" fill="${p.detail}">The toolkit tells the agent what to do next and when to wait.</text>
+  <g fill="none" stroke="${p.line}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    ${links}
+    <path d="M${releaseEdge} ${loopStart}H${nextRequestEdge}" stroke-dasharray="3 3"/>
+    <path d="M${nextRequestEdge + 4.5} ${loopStart - 3.5}L${nextRequestEdge} ${loopStart}l4.5 3.5"/>
+  </g>
+  <g fill="none" stroke="${p.approvalBorder}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M${LEFT} ${loopStart}H14V${loopEnd}H${LEFT - 1}"/>
+    <path d="M${LEFT - 5.5} ${loopEnd - 3.5}L${LEFT - 1} ${loopEnd}l-4.5 3.5"/>
+  </g>${rows.map(row => drawRow(row, p)).join("")}
+  <text x="${CENTER}" y="${footer}" text-anchor="middle" font-size="16" fill="${p.detail}">The agent revises and rechecks after feedback or failed checks.</text>
+</svg>
+`;
+}
+
+function escapeText(text) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+for (const [name, palette] of Object.entries(PALETTES)) {
+  writeFileSync(new URL(`./lifecycle-${name}.svg`, import.meta.url), render(palette));
+}
