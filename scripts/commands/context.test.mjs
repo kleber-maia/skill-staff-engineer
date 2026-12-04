@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { INTERNAL_SKILLS, skillPath } from "../lib/skills.mjs";
 import { cleanup, commitAll, git, installInto, makeTempRepo, REPO_ROOT, runCli, writeFiles } from "../lib/test-helpers.mjs";
 
 async function setup() {
@@ -37,6 +38,7 @@ test("context packet lists skills, docs, tests, and dependencies; stale skills b
     assert.deepEqual(packet.tests, ["tests/invoice.test.mjs"]);
     assert.deepEqual(packet.dependencies, ["src/shared/money.mjs"]);
     assert.ok(packet.skills.every((skill) => skill.path && skill.digest));
+    for (const name of INTERNAL_SKILLS) assert.equal(packet.skills.find((skill) => skill.name === name)?.path, skillPath(name));
 
     await runCli(["begin", "Invoice totals"], { cwd: dir });
     await runCli(["brief", "--outcome", "Invoices show a correct total.", "--accept", "Open an invoice and see the total"], { cwd: dir });
@@ -53,7 +55,7 @@ test("context packet lists skills, docs, tests, and dependencies; stale skills b
     assert.equal(result.code, 0, JSON.stringify(result.json?.errors));
     assert.ok(result.json.data.warnings.some((finding) => finding.rule === "context-coverage"), "file outside the packet warns");
 
-    appendFileSync(join(dir, ".agents/skills/solid/SKILL.md"), "\nA new rule.\n");
+    appendFileSync(join(dir, skillPath("solid")), "\nA new rule.\n");
     result = await runCli(["lifecycle", "--json"], { cwd: dir });
     assert.equal(result.code, 3);
     assert.ok(result.json.data.blocking.some((finding) => finding.rule === "stale-skill"));

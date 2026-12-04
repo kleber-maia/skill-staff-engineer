@@ -9,8 +9,8 @@ metadata:
 # Code Review
 
 A review exists to stop bugs, regressions, missed edge cases, and missed requirements
-from being saved. Cleanup (the `simplify` lenses) rides along. The toolkit picks the
-level: the lane sets the base, and risky paths (stored data, sign-in, money, public
+from being saved. Cleanup follows the [Simplify guide](../staff-engineer/references/simplify.md).
+The lane sets the base review level, and risky paths (stored data, sign-in, money, public
 interfaces, background work, large changes) raise it. Never pick a lower level to save
 effort; if a lower level is honestly enough, say why with `review done --reason`.
 

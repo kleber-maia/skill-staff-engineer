@@ -8,7 +8,7 @@ Focus (from the task; `all` means every item, in this order):
 - **requirements**: each acceptance check and decision in the brief is satisfied by code; nothing listed as a non-goal was built; behavior the operator will see matches the outcome.
 - **regressions**: every listed caller still works with the new behavior, signature, return shape, or timing; contracts, stored data, and configuration stay compatible; tests would fail if the change were reverted.
 - **security** (only when asked, or with focus all when sign-in, data, or money is involved): authorization on every new path, input validation, injection, secrets in code or logs, data exposure across accounts.
-- **cleanup** (focus all only): the four simplify lenses (reuse, quality, efficiency, altitude) on the diff; search the codebase only for reuse candidates near the changed code.
+- **cleanup** (focus all only): read the [Simplify guide](../staff-engineer/references/simplify.md) and apply its four lenses to the diff. Search the codebase only for reuse candidates near the changed code.
 
 Output one finding per line, most severe first, and nothing else:
 

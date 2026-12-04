@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { readJson } from "../lib/fs-safe.mjs";
 import { loadConfig } from "../lib/config.mjs";
 import { receiptMatches } from "../lib/receipt.mjs";
+import { skillPath } from "../lib/skills.mjs";
 import { cleanup, commitAll, git, installInto, makeTempDir, makeTempRepo, runCli, writeFiles } from "../lib/test-helpers.mjs";
 
 async function setup() {
@@ -52,7 +53,7 @@ test("documentation-only receipts cannot authorize code, unstaged mixed changes 
     git(dir, "add", "README.md");
     const docs = await runCli(["verify", "--mode", "full", "--json"], { cwd: dir });
     assert.equal(docs.code, 0, docs.stderr || docs.stdout);
-    for (const file of ["src/app.mjs", ".staff-engineer/config.json", "AGENTS.md", "docs/security.md", ".agents/skills/solid/SKILL.md", "docs/example.mjs"]) {
+    for (const file of ["src/app.mjs", ".staff-engineer/config.json", "AGENTS.md", "docs/security.md", skillPath("solid"), "docs/example.mjs"]) {
       const original = readFileSync(join(dir, file === "docs/security.md" || file === "docs/example.mjs" ? "README.md" : file), "utf8");
       writeFiles(dir, { [file]: original + (file.endsWith("config.json") ? "\n" : "\nchanged\n") });
       assert.equal(receiptMatches(docs.json.data, dir, loadConfig(dir)), false, file);

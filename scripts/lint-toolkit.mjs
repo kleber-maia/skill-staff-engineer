@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stableVersion } from "./lib/releases.mjs";
+import { INTERNAL_SKILLS, skillPath } from "./lib/skills.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const problems = [];
@@ -36,6 +37,13 @@ for (const dir of dirs(join(root, "skills"))) {
     if (!fm.description || fm.description.length < 40) problems.push(`skills/${dir}/SKILL.md: description missing or too short`);
   }
   if (!/^[a-z0-9-]+$/.test(dir)) problems.push(`skills/${dir}: directory must be kebab-case`);
+}
+for (const name of INTERNAL_SKILLS) {
+  const path = skillPath(name, "skills");
+  if (!existsSync(join(root, path))) problems.push(`${path}: missing Staff Engineer guide`);
+  if (existsSync(join(root, "skills", name)) || existsSync(join(root, "commands", `${name}.md`))) {
+    problems.push(`${name}: Staff Engineer guide is exposed as a standalone skill or command`);
+  }
 }
 
 // 3. Commands and agents: frontmatter with description (and name for agents).

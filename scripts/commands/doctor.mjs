@@ -11,8 +11,9 @@ import { hasBlock, HTML } from "../lib/managed-block.mjs";
 import { sharesAgentInstructions } from "../lib/maintenance.mjs";
 import { EXIT, ok } from "../lib/output.mjs";
 import { readSession } from "../lib/session.mjs";
+import { OWNED_MARKER, SKILLS_DIR, skillPath } from "../lib/skills.mjs";
 import { toolkitVersion } from "../lib/toolkit.mjs";
-import { BLOCK, OWNED_MARKER } from "./install.mjs";
+import { BLOCK } from "./install.mjs";
 
 export const description = "Check the installation and list the questions still open for the operator.";
 export const usage = "doctor [--which]";
@@ -83,9 +84,12 @@ export default async function run({ cwd, flags }) {
 
   const skillsManifest = readJson(resolve(cwd, TOOLKIT_DIR, "skills.json"), null);
   if (skillsManifest?.skills?.length) {
-    const missing = skillsManifest.skills.filter((name) => !existsSync(resolve(cwd, ".agents/skills", name, "SKILL.md")));
-    const foreign = skillsManifest.skills.filter((name) => existsSync(resolve(cwd, ".agents/skills", name)) && !existsSync(resolve(cwd, ".agents/skills", name, OWNED_MARKER)));
-    add("skills", missing.length ? "fail" : foreign.length ? "warn" : "ok", missing.length ? `missing: ${missing.join(", ")}` : foreign.length ? `not toolkit-owned: ${foreign.join(", ")}` : `${skillsManifest.skills.length} skills in .agents/skills`);
+    const internal = skillsManifest.internalSkills ?? [];
+    const missing = skillsManifest.skills.filter((name) => !existsSync(resolve(cwd, skillPath(name, SKILLS_DIR, internal.includes(name)))));
+    const publicSkills = skillsManifest.skills.filter((name) => !internal.includes(name));
+    const foreign = publicSkills.filter((name) => existsSync(resolve(cwd, SKILLS_DIR, name)) && !existsSync(resolve(cwd, SKILLS_DIR, name, OWNED_MARKER)));
+    const detail = `${publicSkills.length} discoverable skills${internal.length ? `, ${internal.length} Staff Engineer guides` : ""}`;
+    add("skills", missing.length ? "fail" : foreign.length ? "warn" : "ok", missing.length ? `missing: ${missing.join(", ")}` : foreign.length ? `not toolkit-owned: ${foreign.join(", ")}` : detail);
   } else add("skills", "fail", "no skills manifest; run install");
 
   const agents = readText(resolve(cwd, "AGENTS.md"));

@@ -17,7 +17,7 @@ import { ok, refused } from "../lib/output.mjs";
 import { classify, isProtected } from "../lib/paths.mjs";
 import { DATA_PATTERNS } from "../lib/review.mjs";
 import { readSession, sessionConcernFiles } from "../lib/session.mjs";
-import { assetsDir } from "../lib/toolkit.mjs";
+import { skillPath } from "../lib/skills.mjs";
 import { isUiFile } from "../lib/ui-rules.mjs";
 
 export const description = "Build the task-context packet for the planned files: skills by phase, related docs and tests, local dependencies.";
@@ -67,7 +67,7 @@ export function buildPacket(root, config, files, { now = new Date().toISOString(
 
   const phases = { before: ["grill-me"], build: skills.filter((name) => !["grill-me", "code-review", "simplify", "handoff", "staff-engineer"].includes(name)), finish: ["simplify", "solid", "code-review"], end: ["handoff"], always: ["staff-engineer"] };
   const skillEntries = skills.map((name) => {
-    const path = skillPath(root, name);
+    const path = contextSkillPath(root, name);
     return { name, path, digest: path ? digestOf(readFileSync(join(root, path), "utf8")) : null, missing: !path };
   });
 
@@ -91,13 +91,12 @@ function areaOf(file) {
   return normalize(file).split("/").slice(0, 2).join("/");
 }
 
-function skillPath(root, name) {
-  const local = join(".agents", "skills", name, "SKILL.md");
-  if (existsSync(join(root, local))) return normalize(local);
-  const repoLocal = join("skills", name, "SKILL.md");
-  if (existsSync(join(root, repoLocal)) && existsSync(join(root, "scripts", "cli.mjs"))) return normalize(repoLocal);
-  const toolkit = join(assetsDir(), "skills", name, "SKILL.md");
-  return existsSync(toolkit) ? null : null;
+function contextSkillPath(root, name) {
+  const local = skillPath(name);
+  if (existsSync(join(root, local))) return local;
+  const repoLocal = skillPath(name, "skills");
+  if (existsSync(join(root, repoLocal)) && existsSync(join(root, "scripts", "cli.mjs"))) return repoLocal;
+  return null;
 }
 
 export function digestOf(text) {

@@ -1,6 +1,6 @@
 # Changelog
 
-- **0.13.1** Refresh the external skill adaptations and record their upstream revisions. Guided interviews make recommendations easier to accept, cleanup reviewers verify dynamic references, and UI reviews check existing surfaces, responsive layouts, and reduced motion.
+- **0.14.0** Move Grill Me, SOLID, Simplify, and UI Quality into Staff Engineer as internal guides. They are read at the same workflow stages and stay out of skill pickers. Upgrades back up and remove managed standalone copies. Claude's separate Simplify shortcut is removed. Refresh the guides' upstream revisions and improve guided questions, cleanup verification, responsive checks, and reduced motion.
 
 - **0.13.0** Track task-owned resources and verify cleanup before handoff, delivery or abort. Remote previews close after proof by default. Local previews stay available for hands-on review, with per-task and remembered preferences independent of approval mode.
 

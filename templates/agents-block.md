@@ -47,7 +47,8 @@ skills guide the work between them. Before changing anything, read `.agents/skil
   saying no leaves the task complete. A clear yes starts the project's release playbook;
   read `.agents/skills/staff-engineer/release.md` and retain any separate approvals.
 - Test value is a contract: name the failure, prove state transitions, and inventory unique
-  coverage before removing tests. Follow the `solid` skill; never pad tests to satisfy a gate.
+  coverage before removing tests. See `.agents/skills/staff-engineer/references/solid.md`
+  for the engineering guidance. Never pad tests to satisfy a gate.
 - Never bypass a failed gate. Never stage secrets, environment files, logs, or generated output.
 - Speak to the operator in plain language; see the `handoff` and `data-safety` skills.
 
